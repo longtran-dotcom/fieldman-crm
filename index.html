@@ -100,6 +100,22 @@ td .sub{color:var(--mute);font-size:12px}
   aside.open{transform:none}
   #filtbtn{display:inline-block}
 }
+.nav{display:flex;gap:6px}
+.nav button.on{background:var(--soft);border-color:var(--brand);color:var(--brand);font-weight:600}
+#usersPage{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0}
+#usersPage table{min-width:900px}
+#usersPage tbody tr{cursor:default}
+#usersPage .tablewrap{flex:none;max-height:none}
+.badge.role{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+.badge.off{background:#fde8e6;border-color:#f6c2bd;color:var(--bad)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:35;padding:12px}
+#modal .box{background:var(--card);border-radius:12px;padding:18px;width:min(540px,100%);max-height:92vh;overflow:auto}
+#modal h2{margin:0 0 4px;font-size:17px}
+.hint{color:var(--mute);font-size:12px;margin:4px 0}
+.rowbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.asg{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-bottom:6px}
+.asg select{width:auto}
+.cred{background:var(--hover);border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;word-break:break-all;font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -134,8 +150,10 @@ td .sub{color:var(--mute);font-size:12px}
   <header>
     <button id="filtbtn">Bộ lọc</button>
     <h1>Fieldman CRM</h1>
+    <div class="nav"><button id="navStores" class="on">Cửa hàng</button><button id="navUsers" class="hidden">Người dùng</button></div>
     <div class="sp"></div>
     <div class="who"><div id="whoEmail"></div><div id="whoRole"></div></div>
+    <button id="pwBtn">Đổi mật khẩu</button>
     <button id="logoutBtn">Đăng xuất</button>
   </header>
   <div class="layout">
@@ -159,6 +177,7 @@ td .sub{color:var(--mute);font-size:12px}
       </div>
       <h3>Doanh thu khoán/tháng (triệu đ)</h3>
       <div class="row"><input id="f_rmin" type="number" min="0" placeholder="Từ"><input id="f_rmax" type="number" min="0" placeholder="Đến"></div>
+      <div id="assignFilter" class="hidden"><h3>Phân công</h3><select id="f_assignee"><option value="">Tất cả</option><option value="none">Chưa gán cho ai</option></select></div>
       <h3>Khác</h3>
       <input id="f_tag" placeholder="Nhãn (tag)">
       <label class="chk"><input type="checkbox" id="f_phone"> Chỉ cửa hàng có SĐT</label>
@@ -191,6 +210,7 @@ td .sub{color:var(--mute);font-size:12px}
           <option value="inactive">Tạm ngưng</option><option value="closed">Đã đóng</option></select>
         <select id="bulkTier" style="width:auto"><option value="">Đặt hạng…</option><option>A</option><option>B</option><option>C</option></select>
         <button id="bulkDnc">Đánh dấu không liên hệ</button>
+        <button id="bulkAssign" class="hidden primary">Gán cho user…</button>
         <button id="bulkExport">Tải CSV phần đã chọn</button>
         <button id="bulkClear" class="ghost">Bỏ chọn</button>
       </div>
@@ -215,11 +235,22 @@ td .sub{color:var(--mute);font-size:12px}
       </div>
     </main>
   </div>
+  <div id="usersPage" class="hidden">
+    <div class="toolbar">
+      <div class="search" style="font-weight:600" id="usersInfo"></div>
+      <input id="u_q" placeholder="Tìm tên, email" style="width:220px">
+      <select id="u_role"><option value="">Tất cả vai trò</option><option value="admin">Quản trị</option><option value="region_manager">Quản lý vùng</option><option value="sales">Sales</option><option value="telesales">Telesales</option><option value="viewer">Chỉ xem</option></select>
+      <button id="u_add" class="primary">+ Thêm người dùng</button>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Vùng</th><th>Trạng thái</th><th class="num">Cửa hàng được gán</th><th></th></tr></thead><tbody id="uRows"></tbody></table><div class="empty hidden" id="uEmpty">Không có người dùng phù hợp.</div></div>
+    <div class="hint"><b>Quản trị</b>: toàn quyền. <b>Quản lý vùng</b>: thấy, sửa, thêm cửa hàng trong vùng; quản lý Sales/Telesales/Chỉ xem trong vùng; gán cửa hàng. <b>Sales/Telesales</b>: chỉ thấy cửa hàng được gán, thao tác theo mức được gán (chỉ xem / ghi tương tác / chỉnh sửa). <b>Chỉ xem</b>: xem mọi cửa hàng trong vùng của mình.</div>
+  </div>
 </section>
 
 <div id="veil" class="hidden"></div>
 <aside id="drawer" class="hidden" style="position:fixed"></aside>
 <div id="prog" class="hidden"><div class="box"><b id="progTitle">Đang xuất dữ liệu…</b><div class="bar"><i id="progBar"></i></div><div id="progTxt" style="color:var(--mute)"></div><div style="text-align:right;margin-top:10px"><button id="progCancel">Hủy</button></div></div></div>
+<div id="modal" class="hidden"><div class="box" id="modalBox"></div></div>
 <div id="toast" class="hidden"></div>
 
 <script>
@@ -237,9 +268,19 @@ const STATUS = {lead:"Tiềm năng", active:"Đang hoạt động", inactive:"T�
 const KIND = {note:"Ghi chú", call:"Cuộc gọi", visit:"Viếng thăm", order:"Đơn hàng", audit:"Kiểm tra"};
 const PAGE = 50, SELALL_MAX = 20000;
 
-const S = {me:null, opts:{business_lines:[],main_industries:[],provinces:[],regions:[]}, page:1, total:0, rows:[], sel:new Set(), selAll:false, cancel:false, cur:null};
+const S = {me:null, opts:{business_lines:[],main_industries:[],provinces:[],regions:[]}, page:1, total:0, rows:[], sel:new Set(), selAll:false, cancel:false, cur:null, staff:[], staffCounts:{}, lvl:"view"};
 const provName = {}, regName = {};
 const canMoney = () => S.me && ["admin","region_manager"].includes(S.me.role);
+const isMgr = () => S.me && ["admin","region_manager"].includes(S.me.role);
+const ROLE = {admin:"Quản trị",region_manager:"Quản lý vùng",sales:"Sales",telesales:"Telesales",viewer:"Chỉ xem"};
+const ROLE_HELP = {admin:"Toàn quyền: mọi vùng, mọi cửa hàng, quản lý người dùng.",
+  region_manager:"Thấy, sửa, thêm cửa hàng trong vùng; quản lý Sales/Telesales/Chỉ xem và gán cửa hàng trong vùng. Bắt buộc chọn vùng.",
+  sales:"Chỉ thấy cửa hàng được gán. Thao tác theo mức quyền của từng lần gán.",
+  telesales:"Chỉ thấy cửa hàng được gán. Thao tác theo mức quyền của từng lần gán.",
+  viewer:"Chỉ xem mọi cửa hàng trong vùng của mình. Bắt buộc chọn vùng."};
+const ACCESS = {view:"Chỉ xem", act:"Xem + ghi tương tác", edit:"Xem + ghi + chỉnh sửa"};
+const ASSIGNABLE = ["sales","telesales"];
+const embed = f => !f.assignee ? "" : f.assignee==="none" ? ",store_assignments!left(staff_id)" : ",store_assignments!inner(staff_id)";
 
 function toast(msg, ms=2800){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add("hidden"),ms); }
 function viewMode(m){ $("recovery").classList.toggle("hidden", m!=="recovery"); $("login").classList.toggle("hidden", m!=="login"); $("app").classList.toggle("hidden", m!=="app"); }
@@ -296,9 +337,12 @@ async function boot(){
   }
   S.me = me;
   $("whoEmail").textContent = me.full_name || email;
-  $("whoRole").textContent = {admin:"Quản trị",region_manager:"Quản lý vùng",sales:"Sales",telesales:"Telesales",viewer:"Chỉ xem"}[me.role] || me.role;
+  $("whoRole").textContent = ROLE[me.role] || me.role;
   if(!canMoney()) document.querySelectorAll(".money").forEach(x=>x.classList.add("hidden"));
   viewMode("app");
+  if(isMgr()){ $("navUsers").classList.remove("hidden"); $("assignFilter").classList.remove("hidden"); $("bulkAssign").classList.remove("hidden"); await loadStaff(); }
+  else { ["bulkStatus","bulkTier","bulkDnc"].forEach(id=>$(id).classList.add("hidden")); }
+  showPage("stores");
   const {data:o} = await sb.rpc("crm_filter_options");
   if(o){ S.opts = o; }
   S.opts.provinces.forEach(p=>provName[p.id]=p.name); S.opts.regions.forEach(r=>regName[r.id]=r.name);
@@ -313,10 +357,10 @@ function fillProvinces(){ const r=$("f_region").value; fillSelect("f_province", 
 /* ===== BỘ LỌC ===== */
 function filterState(){ return {q:$("f_q").value, region:$("f_region").value, province:$("f_province").value, ward:$("f_ward").value, line:$("f_line").value, main:$("f_main").value,
   status:$("f_status").value, tier:$("f_tier").value, rmin:$("f_rmin").value, rmax:$("f_rmax").value, tag:$("f_tag").value,
-  phone:$("f_phone").checked, hidednc:$("f_hidednc").checked, sort:$("f_sort").value}; }
+  phone:$("f_phone").checked, hidednc:$("f_hidednc").checked, sort:$("f_sort").value, assignee:$("f_assignee").value}; }
 function setFilterState(f){ $("f_q").value=f.q||""; $("f_region").value=f.region||""; fillProvinces(); $("f_province").value=f.province||""; $("f_ward").value=f.ward||"";
   $("f_line").value=f.line||""; $("f_main").value=f.main||""; $("f_status").value=f.status||""; $("f_tier").value=f.tier||""; $("f_rmin").value=f.rmin||""; $("f_rmax").value=f.rmax||"";
-  $("f_tag").value=f.tag||""; $("f_phone").checked=!!f.phone; $("f_hidednc").checked=!!f.hidednc; $("f_sort").value=f.sort||"rev_desc"; }
+  $("f_tag").value=f.tag||""; $("f_phone").checked=!!f.phone; $("f_hidednc").checked=!!f.hidednc; $("f_sort").value=f.sort||"rev_desc"; $("f_assignee").value=f.assignee||""; if($("f_assignee").value!==(f.assignee||"")) $("f_assignee").value=""; }
 function applyFilters(qb, f=filterState()){
   const q = f.q.trim().replace(/[,()*%]/g," ").trim();
   if(q){ qb = /^[\d\s.\-]+$/.test(q) ? qb.or(`tax_code.ilike.${q.replace(/\s/g,"")}*,phone.ilike.${q.replace(/\s/g,"")}*`) : qb.or(`name.ilike.*${q}*,tax_code.ilike.${q}*,fieldman_code.ilike.${q}*`); }
@@ -332,6 +376,8 @@ if(f.main) qb = qb.eq("main_industry", f.main);
   if(f.tag.trim()) qb = qb.contains("tags", [f.tag.trim()]);
   if(f.phone) qb = qb.not("phone","is",null).neq("phone","");
   if(f.hidednc) qb = qb.eq("do_not_contact", false);
+  if(f.assignee==="none") qb = qb.is("store_assignments", null);
+  else if(f.assignee) qb = qb.eq("store_assignments.staff_id", f.assignee);
   return qb;
 }
 function applySort(qb, s){ return s==="name_asc" ? qb.order("name",{ascending:true}).order("id") : qb.order("monthly_revenue",{ascending:s==="rev_asc",nullsFirst:false}).order("id"); }
@@ -341,10 +387,10 @@ let loadSeq = 0, estCount = false;
 async function load(){
   const seq = ++loadSeq, f = filterState();
   $("resultInfo").textContent = "Đang tải…";
-  let qb = applySort(applyFilters(sb.from("stores").select(LIST_COLS,{count:"exact"}), f), f.sort).range((S.page-1)*PAGE, S.page*PAGE-1);
+  let qb = applySort(applyFilters(sb.from("stores").select(LIST_COLS+embed(f),{count:"exact"}), f), f.sort).range((S.page-1)*PAGE, S.page*PAGE-1);
   estCount = false; let {data, error, count} = await qb;
   if(error && /timeout|57014/i.test(error.message+error.code)){ estCount = true;   // đếm chính xác quá chậm → ước lượng
-    ({data, error, count} = await applySort(applyFilters(sb.from("stores").select(LIST_COLS,{count:"planned"}), f), f.sort).range((S.page-1)*PAGE, S.page*PAGE-1));
+    ({data, error, count} = await applySort(applyFilters(sb.from("stores").select(LIST_COLS+embed(f),{count:"planned"}), f), f.sort).range((S.page-1)*PAGE, S.page*PAGE-1));
   }
   if(seq !== loadSeq) return;
   if(error){ $("resultInfo").textContent = "Lỗi: " + error.message; return; }
@@ -381,7 +427,7 @@ function renderBulk(){
 }
 function refilter(){ S.page=1; S.sel.clear(); S.selAll=false; load(); loadCards(); document.querySelectorAll(".stat").forEach(x=>x.classList.toggle("on", x.dataset.region===$("f_region").value && x.dataset.region!=="")); }
 let deb; ["f_q","f_ward","f_rmin","f_rmax","f_tag"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(refilter,380);}));
-["f_province","f_main","f_line","f_status","f_tier","f_phone","f_hidednc","f_sort"].forEach(id=>$(id).addEventListener("change",refilter));
+["f_province","f_main","f_line","f_status","f_tier","f_phone","f_hidednc","f_sort","f_assignee"].forEach(id=>$(id).addEventListener("change",refilter));
 $("f_region").addEventListener("change",()=>{fillProvinces();refilter();});
 $("resetBtn").onclick = ()=>{ setFilterState({}); refilter(); };
 $("filtbtn").onclick = ()=>$("filters").classList.toggle("open");
@@ -391,7 +437,7 @@ let cardSeq=0;
 async function loadCards(){
   const seq=++cardSeq, f=filterState(); f.region="";
   const regs = S.opts.regions;
-  const counts = await Promise.all(regs.map(r=>applyFilters(sb.from("stores").select("id",{count:"exact",head:true}).eq("region_id",r.id), f).then(x=>x.count??0)));
+  const counts = await Promise.all(regs.map(r=>applyFilters(sb.from("stores").select("id"+embed(f),{count:"exact",head:true}).eq("region_id",r.id), f).then(x=>x.count??0)));
   if(seq!==cardSeq) return;
   const tot = counts.reduce((a,b)=>a+b,0), cur=$("f_region").value;
   $("cards").innerHTML = `<div class="stat ${cur===""?"on":""}" data-region=""><b>${fmt(tot)}</b><span>Tất cả vùng</span></div>` +
@@ -415,13 +461,26 @@ $("rows").addEventListener("click",e=>{
 $("chkAll").onchange = e=>{ if(e.target.checked) S.rows.forEach(r=>S.sel.add(r.id)); else { S.sel.clear(); S.selAll=false; } render(); };
 $("selAllBtn").onclick = ()=>{ S.selAll=true; render(); };
 $("bulkClear").onclick = ()=>{ S.sel.clear(); S.selAll=false; render(); };
+async function selectedIds(){
+  if(!S.selAll) return [...S.sel];
+  const f=filterState(), ids=[]; let last=null;
+  while(true){
+    let qb = applyFilters(sb.from("stores").select("id"+embed(f)), f).order("id").limit(1000); if(last) qb = qb.gt("id",last);
+    const {data,error} = await qb; if(error) throw error; if(!data.length) break;
+    data.forEach(r=>ids.push(r.id)); last = data[data.length-1].id; if(data.length<1000) break;
+  }
+  return ids;
+}
 async function bulkApply(patch, label){
   const n = S.selAll ? S.total : S.sel.size;
   if(!confirm(`${label} cho ${fmt(n)} cửa hàng?`)) return;
-  let qb = sb.from("stores").update(patch,{count:"exact"});
-  qb = S.selAll ? applyFilters(qb) : qb.in("id",[...S.sel]);
-  const {error,count} = await qb;
-  if(error){ toast("Lỗi: "+error.message, 5000); return; }
+  let error=null, count=0;
+  try{
+    if(S.selAll && !filterState().assignee){ ({error,count} = await applyFilters(sb.from("stores").update(patch,{count:"exact"}))); }
+    else { const ids = await selectedIds();
+      for(let i=0;i<ids.length && !error;i+=100){ const r = await sb.from("stores").update(patch,{count:"exact"}).in("id",ids.slice(i,i+100)); error=r.error; count+=r.count||0; } }
+  }catch(e){ error=e; }
+  if(error){ toast("Lỗi: "+(error.message||error), 5000); return; }
   toast(`Đã cập nhật ${fmt(count)} cửa hàng`); S.sel.clear(); S.selAll=false; load(); loadCards();
 }
 $("bulkStatus").onchange = e=>{ const v=e.target.value; e.target.value=""; if(v) bulkApply({status:v}, `Đặt trạng thái "${STATUS[v]}"`); };
@@ -431,12 +490,15 @@ $("bulkDnc").onclick = ()=>bulkApply({do_not_contact:true}, "Đánh dấu không
 /* ===== CHI TIẾT + BÌNH LUẬN / TƯƠNG TÁC ===== */
 async function openDrawer(id){
   $("veil").classList.remove("hidden"); const d=$("drawer"); d.classList.remove("hidden"); d.innerHTML = '<div class="empty">Đang tải…</div>';
-  const [{data:s,error}, {data:acts}] = await Promise.all([
+  const [{data:s,error}, {data:acts}, {data:asg}] = await Promise.all([
     sb.from("stores").select("*").eq("id",id).single(),
-    sb.from("store_activities").select("id,kind,content,created_at,staff:staff_id(full_name)").eq("store_id",id).order("created_at",{ascending:false}).limit(100)
+    sb.from("store_activities").select("id,kind,content,created_at,staff:staff_id(full_name)").eq("store_id",id).order("created_at",{ascending:false}).limit(100),
+    sb.from("store_assignments").select("staff_id,access,assigned_at,staff:staff_id(full_name,email,role)").eq("store_id",id)
   ]);
   if(error){ d.innerHTML = `<div class="empty">Lỗi: ${esc(error.message)}</div>`; return; }
-  S.cur = s; const money = canMoney();
+  S.cur = s; S.curAsg = asg||[]; const money = canMoney();
+  const mine = (asg||[]).find(a=>a.staff_id===S.me.id);
+  S.lvl = isMgr() ? "edit" : (ASSIGNABLE.includes(S.me.role) ? (mine?.access||"view") : "view");
   d.innerHTML = `
   <div class="dh"><div style="flex:1"><h2>${esc(s.name)}</h2><div class="sub" style="color:var(--mute)">${esc([s.address,s.ward,provName[s.province_id]].filter(Boolean).join(", "))}</div></div><button id="dClose" class="ghost">✕</button></div>
   <div class="db">
@@ -461,18 +523,23 @@ async function openDrawer(id){
       <label class="chk full" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="e_dnc" style="width:auto" ${s.do_not_contact?"checked":""}> Không liên hệ (khách yêu cầu từ chối / không được chào bán)</label>
       <div class="full"><button class="primary" id="saveBtn">Lưu thay đổi</button></div>
     </div>
-    <div class="sect">Thêm tương tác / bình luận</div>
+    <div id="actForm"><div class="sect">Thêm tương tác / bình luận</div>
     <div class="form">
       <div><label>Loại</label><select id="a_kind">${["note","call","visit","order"].map(k=>`<option value="${k}">${KIND[k]}</option>`).join("")}</select></div>
       <div></div>
       <div class="full"><textarea id="a_text" rows="3" placeholder="Nội dung trao đổi, kết quả cuộc gọi, hẹn lần sau…"></textarea></div>
       <div class="full"><button id="addAct">Thêm</button></div>
-    </div>
+    </div></div>
+    <div class="sect">Phân công</div>
+    <div id="asgBox">${asgHtml(asg||[])}</div>
     <div class="sect">Lịch sử (${(acts||[]).length})</div>
     <div id="actList">${actsHtml(acts||[])}</div>
   </div>`;
   $("dClose").onclick = closeDrawer;
   $("saveBtn").onclick = saveStore; $("addAct").onclick = addActivity;
+  if(S.lvl!=="edit"){ d.querySelectorAll("#e_status,#e_tier,#e_phone,#e_email,#e_lat,#e_lng,#e_tags,#e_notes,#e_dnc").forEach(el=>el.disabled=true); $("saveBtn").classList.add("hidden"); }
+  if(!isMgr() && S.lvl==="view") $("actForm").classList.add("hidden");
+  bindAsg();
 }
 function actsHtml(a){ return a.length ? a.map(x=>`<div class="act"><div class="meta"><b>${esc(KIND[x.kind]||x.kind)}</b> · ${esc(x.staff?.full_name||"—")} · ${new Date(x.created_at).toLocaleString("vi-VN")}</div><div class="txt">${esc(x.content)}</div></div>`).join("") : '<div style="color:var(--mute)">Chưa có tương tác nào.</div>'; }
 function closeDrawer(){ $("drawer").classList.add("hidden"); $("veil").classList.add("hidden"); S.cur=null; }
@@ -493,7 +560,6 @@ async function addActivity(){
   const {error} = await sb.from("store_activities").insert({store_id:S.cur.id, staff_id:S.me.id, kind, content});
   $("addAct").disabled = false;
   if(error){ toast("Không thêm được: "+error.message, 5000); return; }
-  if(kind==="call"||kind==="visit") await sb.from("stores").update({last_visit_at:new Date().toISOString()}).eq("id",S.cur.id);
   $("a_text").value=""; toast("Đã thêm");
   const {data:acts} = await sb.from("store_activities").select("id,kind,content,created_at,staff:staff_id(full_name)").eq("store_id",S.cur.id).order("created_at",{ascending:false}).limit(100);
   $("actList").innerHTML = actsHtml(acts||[]);
@@ -521,7 +587,7 @@ async function exportCsv(ids){
         parts.push(data.map(csvRow).join("\n")+"\n"); got+=data.length; prog(got,total); }
     } else {
       while(true){ if(S.cancel) throw 0;
-        let qb = applyFilters(sb.from("stores").select(EXP_SEL), f).order("id").limit(1000); if(last) qb = qb.gt("id",last);
+        let qb = applyFilters(sb.from("stores").select(EXP_SEL+embed(f)), f).order("id").limit(1000); if(last) qb = qb.gt("id",last);
         const {data,error} = await qb; if(error) throw error; if(!data.length) break;
         parts.push(data.map(csvRow).join("\n")+"\n"); got+=data.length; last=data[data.length-1].id; prog(got,total); if(data.length<1000) break; }
     }
@@ -543,6 +609,195 @@ function loadViews(){ const v=getViews(); $("viewSel").innerHTML='<option value=
 $("saveViewBtn").onclick=()=>{ const n=prompt("Tên bộ lọc:"); if(!n) return; try{ const v=getViews(); v[n]=filterState(); localStorage.setItem(VKEY,JSON.stringify(v)); loadViews(); $("viewSel").value=n; toast("Đã lưu bộ lọc"); }catch(e){ toast("Trình duyệt không cho lưu"); } };
 $("viewSel").onchange=e=>{ const v=getViews()[e.target.value]; if(v){ setFilterState(v); refilter(); } };
 $("delViewBtn").onclick=()=>{ const n=$("viewSel").value; if(!n) return; const v=getViews(); delete v[n]; try{localStorage.setItem(VKEY,JSON.stringify(v));}catch(e){} loadViews(); };
+
+
+/* ===== ĐIỀU HƯỚNG + MODAL ===== */
+function showPage(p){
+  $("navStores").classList.toggle("on", p==="stores"); $("navUsers").classList.toggle("on", p==="users");
+  document.querySelector(".layout").classList.toggle("hidden", p!=="stores"); $("usersPage").classList.toggle("hidden", p!=="users");
+  $("filtbtn").style.display = p==="stores" ? "" : "none";
+}
+$("navStores").onclick = ()=>showPage("stores");
+$("navUsers").onclick = async ()=>{ showPage("users"); await loadStaff(); renderUsers(); };
+function openModal(html){ $("modalBox").innerHTML = html; $("modal").classList.remove("hidden"); }
+function closeModal(){ $("modal").classList.add("hidden"); $("modalBox").innerHTML = ""; }
+$("modal").addEventListener("mousedown", e=>{ if(e.target===$("modal")) closeModal(); });
+function genPass(){ const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789", r=crypto.getRandomValues(new Uint32Array(12)); return Array.from(r,x=>a[x%a.length]).join(""); }
+
+$("pwBtn").onclick = ()=>{
+  openModal(`<h2>Đổi mật khẩu</h2><div class="form"><div class="full"><label>Mật khẩu mới (tối thiểu 8 ký tự)</label><input id="p_new" type="password" autocomplete="new-password"></div>
+  <div class="full"><label>Nhập lại mật khẩu mới</label><input id="p_new2" type="password" autocomplete="new-password"></div></div><div class="err" id="p_err"></div>
+  <div class="rowbtn"><button id="p_cancel">Hủy</button><button id="p_ok" class="primary">Lưu</button></div>`);
+  $("p_cancel").onclick = closeModal;
+  $("p_ok").onclick = async ()=>{
+    const a=$("p_new").value, b=$("p_new2").value; $("p_err").textContent="";
+    if(a.length<8){ $("p_err").textContent="Mật khẩu tối thiểu 8 ký tự."; return; }
+    if(a!==b){ $("p_err").textContent="Hai mật khẩu chưa khớp."; return; }
+    $("p_ok").disabled=true; const {error}=await sb.auth.updateUser({password:a}); $("p_ok").disabled=false;
+    if(error){ $("p_err").textContent=error.message; return; }
+    closeModal(); toast("Đã đổi mật khẩu");
+  };
+};
+
+/* ===== QUẢN LÝ NGƯỜI DÙNG ===== */
+async function loadStaff(){
+  const [{data:st,error}, {data:cn}] = await Promise.all([
+    sb.from("staff").select("id,full_name,email,phone,role,region_id,status").order("full_name"),
+    sb.rpc("staff_assignment_counts")
+  ]);
+  if(error){ toast("Không tải được danh sách người dùng: "+error.message, 5000); return; }
+  S.staff = st||[]; S.staffCounts = {}; (cn||[]).forEach(c=>S.staffCounts[c.staff_id]=c);
+  $("f_assignee").innerHTML = '<option value="">Tất cả</option><option value="none">Chưa gán cho ai</option>' +
+    S.staff.filter(x=>ASSIGNABLE.includes(x.role)).map(x=>`<option value="${esc(x.id)}">${esc(x.full_name)}</option>`).join("");
+}
+function canManage(u){ return S.me.role==="admin" ? true : (u.region_id===S.me.region_id && !["admin","region_manager"].includes(u.role)); }
+function renderUsers(){
+  const q=$("u_q").value.trim().toLowerCase(), r=$("u_role").value;
+  const list = S.staff.filter(u=>(!r||u.role===r) && (!q || (u.full_name||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q)));
+  $("usersInfo").textContent = `${fmt(list.length)} người dùng`;
+  $("uRows").innerHTML = list.map(u=>{ const c=S.staffCounts[u.id]||{n:0,n_view:0,n_act:0,n_edit:0}, me=u.id===S.me.id, can=canManage(u)&&!me;
+    return `<tr data-id="${esc(u.id)}"><td><b>${esc(u.full_name)}</b>${me?' <span class="badge">Bạn</span>':""}<div class="sub">${esc(u.phone||"")}</div></td>
+    <td>${esc(u.email||"")}</td><td><span class="badge role">${esc(ROLE[u.role]||u.role)}</span></td><td>${esc(regName[u.region_id]||"—")}</td>
+    <td><span class="badge ${u.status==="active"?"active":"off"}">${u.status==="active"?"Hoạt động":"Đã khóa"}</span></td>
+    <td class="num">${ASSIGNABLE.includes(u.role)?`${fmt(c.n)}<div class="sub">xem ${fmt(c.n_view)} · ghi ${fmt(c.n_act)} · sửa ${fmt(c.n_edit)}</div>`:"—"}</td>
+    <td style="white-space:nowrap">${canManage(u)?`<button data-a="edit">Sửa</button> `:""}${can?`<button data-a="pw">Đặt lại MK</button> <button data-a="toggle">${u.status==="active"?"Khóa":"Mở khóa"}</button> `:""}${ASSIGNABLE.includes(u.role)?`<button data-a="stores">Xem cửa hàng</button>`:""}</td></tr>`; }).join("");
+  $("uEmpty").classList.toggle("hidden", list.length>0);
+}
+["u_q"].forEach(id=>$(id).addEventListener("input",renderUsers)); $("u_role").addEventListener("change",renderUsers);
+$("u_add").onclick = ()=>openUserForm(null);
+$("uRows").addEventListener("click", async e=>{
+  const b=e.target.closest("button[data-a]"); if(!b) return;
+  const u=S.staff.find(x=>x.id===b.closest("tr").dataset.id); if(!u) return;
+  const a=b.dataset.a;
+  if(a==="edit") openUserForm(u);
+  else if(a==="pw") openResetPw(u);
+  else if(a==="stores"){ $("f_assignee").value=u.id; showPage("stores"); refilter(); }
+  else if(a==="toggle"){
+    const act = u.status!=="active";
+    if(!confirm(act?`Mở khóa tài khoản ${u.email}?`:`Khóa tài khoản ${u.email}? Người này sẽ không đăng nhập hoặc truy cập được dữ liệu.`)) return;
+    const {error}=await sb.rpc("admin_set_user_status",{p_staff:u.id,p_active:act});
+    if(error){ toast("Lỗi: "+error.message,5000); return; }
+    toast(act?"Đã mở khóa":"Đã khóa"); await loadStaff(); renderUsers();
+  }
+});
+function showCred(email,pw){
+  openModal(`<h2>Đã lưu người dùng</h2><div class="hint">Gửi thông tin đăng nhập này riêng cho người dùng và nhắc đổi mật khẩu sau lần đầu đăng nhập. Mật khẩu chỉ hiển thị một lần.</div>
+  <div class="cred">Địa chỉ: ${esc(location.origin+location.pathname)}<br>Email: ${esc(email)}<br>Mật khẩu: ${esc(pw)}</div>
+  <div class="rowbtn"><button id="c_copy">Sao chép</button><button id="c_close" class="primary">Đóng</button></div>`);
+  $("c_close").onclick=closeModal;
+  $("c_copy").onclick=async()=>{ try{ await navigator.clipboard.writeText(`Địa chỉ: ${location.origin+location.pathname}\nEmail: ${email}\nMật khẩu: ${pw}`); toast("Đã sao chép"); }catch(e){ toast("Không sao chép được"); } };
+}
+function openUserForm(u){
+  const edit=!!u, admin=S.me.role==="admin";
+  const roles = admin ? ["admin","region_manager","sales","telesales","viewer"] : ["sales","telesales","viewer"];
+  const regOpts = (admin?'<option value="">— Không thuộc vùng nào —</option>':"") + S.opts.regions.filter(r=>admin||r.id===S.me.region_id).map(r=>`<option value="${r.id}" ${u&&u.region_id===r.id?"selected":""}>${esc(r.name)}</option>`).join("");
+  openModal(`<h2>${edit?"Sửa người dùng":"Thêm người dùng"}</h2>
+  <div class="form">
+    <div class="full"><label>Email đăng nhập</label><input id="m_email" type="email" value="${esc(u?.email||"")}" ${edit?"disabled":""}></div>
+    <div class="full"><label>Họ tên</label><input id="m_name" value="${esc(u?.full_name||"")}"></div>
+    <div><label>Số điện thoại</label><input id="m_phone" value="${esc(u?.phone||"")}"></div>
+    <div><label>Vai trò</label><select id="m_role">${roles.map(r=>`<option value="${r}" ${u&&u.role===r?"selected":""}>${ROLE[r]}</option>`).join("")}</select></div>
+    <div class="full"><label>Vùng</label><select id="m_region">${regOpts}</select></div>
+    <div class="full hint" id="m_help"></div>
+    <div class="full"><label>${edit?"Mật khẩu mới (để trống nếu không đổi)":"Mật khẩu (tối thiểu 8 ký tự)"}</label>
+      <div style="display:flex;gap:8px"><input id="m_pw" type="text" autocomplete="off"><button id="m_gen" type="button" style="white-space:nowrap">Tạo ngẫu nhiên</button></div></div>
+  </div><div class="err" id="m_err"></div>
+  <div class="rowbtn"><button id="m_cancel">Hủy</button><button id="m_ok" class="primary">Lưu</button></div>`);
+  const help=()=>{ $("m_help").textContent = ROLE_HELP[$("m_role").value]||""; }; help(); $("m_role").onchange=help;
+  $("m_gen").onclick=()=>{ $("m_pw").value=genPass(); }; $("m_cancel").onclick=closeModal;
+  $("m_ok").onclick=async()=>{
+    $("m_err").textContent=""; const pw=$("m_pw").value.trim(), email=$("m_email").value.trim().toLowerCase();
+    $("m_ok").disabled=true;
+    const {error}=await sb.rpc("admin_save_user",{p_email:email,p_name:$("m_name").value.trim(),p_role:$("m_role").value,
+      p_region:$("m_region").value?Number($("m_region").value):null,p_password:pw||null,p_phone:$("m_phone").value.trim()||null});
+    $("m_ok").disabled=false;
+    if(error){ $("m_err").textContent=error.message; return; }
+    await loadStaff(); renderUsers();
+    if(pw) showCred(email,pw); else { closeModal(); toast("Đã lưu"); }
+  };
+}
+function openResetPw(u){
+  openModal(`<h2>Đặt lại mật khẩu</h2><div class="hint">${esc(u.full_name)} · ${esc(u.email)}</div>
+  <div class="form"><div class="full"><label>Mật khẩu mới (tối thiểu 8 ký tự)</label><div style="display:flex;gap:8px"><input id="r_pw" type="text" autocomplete="off"><button id="r_gen" type="button" style="white-space:nowrap">Tạo ngẫu nhiên</button></div></div></div>
+  <div class="err" id="r_err"></div><div class="rowbtn"><button id="r_cancel">Hủy</button><button id="r_ok" class="primary">Lưu</button></div>`);
+  $("r_gen").onclick=()=>{ $("r_pw").value=genPass(); }; $("r_cancel").onclick=closeModal;
+  $("r_ok").onclick=async()=>{
+    const pw=$("r_pw").value.trim(); $("r_err").textContent=""; $("r_ok").disabled=true;
+    const {error}=await sb.rpc("admin_reset_password",{p_staff:u.id,p_password:pw}); $("r_ok").disabled=false;
+    if(error){ $("r_err").textContent=error.message; return; }
+    showCred(u.email,pw);
+  };
+}
+
+/* ===== GÁN CỬA HÀNG CHO NGƯỜI DÙNG ===== */
+const accessOpts = sel => Object.entries(ACCESS).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${v}</option>`).join("");
+$("bulkAssign").onclick = ()=>{
+  const n = S.selAll ? S.total : S.sel.size;
+  const people = S.staff.filter(x=>ASSIGNABLE.includes(x.role) && x.status==="active");
+  if(!people.length){ toast("Chưa có Sales/Telesales nào. Hãy thêm ở mục Người dùng.", 4500); return; }
+  openModal(`<h2>Gán cửa hàng cho người dùng</h2><div class="hint">Đã chọn <b>${fmt(n)}</b> cửa hàng.</div>
+  <div class="form"><div class="full"><label>Người dùng</label><select id="as_staff">${people.map(x=>`<option value="${esc(x.id)}">${esc(x.full_name)} · ${esc(ROLE[x.role])} · ${esc(regName[x.region_id]||"—")}</option>`).join("")}</select></div>
+  <div class="full"><label>Mức quyền</label><select id="as_access">${accessOpts("act")}</select>
+  <div class="hint">Chỉ xem: xem thông tin. Xem + ghi tương tác: thêm ghi chú, cuộc gọi, viếng thăm. Xem + ghi + chỉnh sửa: sửa cả thông tin cửa hàng (trạng thái, SĐT, nhãn...). Gán lại cho người đã được gán sẽ cập nhật mức quyền.</div></div></div>
+  <div class="rowbtn"><button id="as_un" class="ghost" style="color:var(--bad)">Gỡ gán</button><button id="as_cancel">Hủy</button><button id="as_ok" class="primary">Gán</button></div>`);
+  $("as_cancel").onclick=closeModal;
+  $("as_ok").onclick=()=>runAssign("assign",$("as_staff").value,$("as_access").value);
+  $("as_un").onclick=()=>{ if(confirm(`Gỡ ${fmt(n)} cửa hàng đã chọn khỏi người dùng này?`)) runAssign("unassign",$("as_staff").value); };
+};
+async function runAssign(mode, staff, access){
+  closeModal(); S.cancel=false;
+  $("progTitle").textContent = mode==="assign" ? "Đang gán cửa hàng…" : "Đang gỡ gán…";
+  $("prog").classList.remove("hidden"); $("progBar").style.width="0"; $("progTxt").textContent="Đang lấy danh sách cửa hàng…";
+  let msg="";
+  try{
+    const ids = await selectedIds(); let done=0;
+    if(mode==="assign"){
+      for(let i=0;i<ids.length;i+=500){ if(S.cancel) throw 0;
+        const rows=ids.slice(i,i+500).map(id=>({store_id:id,staff_id:staff,access,is_primary:true}));
+        const {error}=await sb.from("store_assignments").upsert(rows,{onConflict:"store_id,staff_id"}); if(error) throw error;
+        done+=rows.length; prog(done,ids.length); }
+      msg=`Đã gán ${fmt(done)} cửa hàng`;
+    } else {
+      for(let i=0;i<ids.length;i+=100){ if(S.cancel) throw 0;
+        const {error}=await sb.from("store_assignments").delete().eq("staff_id",staff).in("store_id",ids.slice(i,i+100)); if(error) throw error;
+        done+=Math.min(100,ids.length-i); prog(done,ids.length); }
+      msg=`Đã gỡ gán tối đa ${fmt(done)} cửa hàng`;
+    }
+    toast(msg, 4000);
+  }catch(e){ if(e) toast("Lỗi: "+(e.message||e), 6000); else toast("Đã hủy (phần đã chạy vẫn có hiệu lực)", 5000); }
+  $("progTitle").textContent="Đang xuất dữ liệu…"; $("prog").classList.add("hidden");
+  S.sel.clear(); S.selAll=false; await loadStaff(); if($("usersPage").classList.contains("hidden")){ load(); loadCards(); } else renderUsers();
+}
+function asgHtml(list){
+  if(!isMgr()){
+    return `<div class="hint" style="font-size:13px">Quyền của bạn trên cửa hàng này: <b>${esc(S.me.role==="viewer"?"Chỉ xem (theo vùng)":ACCESS[S.lvl]||"Chỉ xem")}</b></div>`;
+  }
+  const have = new Set(list.map(a=>a.staff_id));
+  const people = S.staff.filter(x=>ASSIGNABLE.includes(x.role) && x.status==="active" && !have.has(x.id));
+  return (list.length ? list.map(a=>`<div class="asg"><div><b>${esc(a.staff?.full_name||"—")}</b><div class="sub" style="color:var(--mute);font-size:12px">${esc(a.staff?.email||"")}</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><select class="asg-access" data-staff="${esc(a.staff_id)}">${accessOpts(a.access)}</select><button class="asg-del ghost" data-staff="${esc(a.staff_id)}" title="Gỡ gán" style="color:var(--bad)">✕</button></div></div>`).join("")
+    : '<div style="color:var(--mute);margin-bottom:6px">Chưa gán cho ai.</div>') +
+    (people.length ? `<div class="asg"><select id="asgWho" style="flex:1">${people.map(x=>`<option value="${esc(x.id)}">${esc(x.full_name)} · ${esc(ROLE[x.role])}</option>`).join("")}</select><select id="asgLvl">${accessOpts("act")}</select><button id="asgAdd" class="primary">Gán</button></div>` : "");
+}
+async function refreshAsg(){
+  const {data}=await sb.from("store_assignments").select("staff_id,access,assigned_at,staff:staff_id(full_name,email,role)").eq("store_id",S.cur.id);
+  S.curAsg=data||[]; const box=$("asgBox"); if(box){ box.innerHTML=asgHtml(S.curAsg); }
+}
+function bindAsg(){
+  const box=$("asgBox"); if(!box || !isMgr()) return;
+  box.addEventListener("change", async e=>{
+    if(!e.target.classList.contains("asg-access")) return;
+    const {error}=await sb.from("store_assignments").upsert({store_id:S.cur.id,staff_id:e.target.dataset.staff,access:e.target.value,is_primary:true},{onConflict:"store_id,staff_id"});
+    if(error){ toast("Lỗi: "+error.message,5000); await refreshAsg(); return; } toast("Đã đổi mức quyền");
+  });
+  box.addEventListener("click", async e=>{
+    const del=e.target.closest(".asg-del"), add=e.target.closest("#asgAdd");
+    if(del){ const {error}=await sb.from("store_assignments").delete().eq("store_id",S.cur.id).eq("staff_id",del.dataset.staff);
+      if(error){ toast("Lỗi: "+error.message,5000); return; } toast("Đã gỡ gán"); await refreshAsg(); await loadStaff(); }
+    if(add){ const {error}=await sb.from("store_assignments").upsert({store_id:S.cur.id,staff_id:$("asgWho").value,access:$("asgLvl").value,is_primary:true},{onConflict:"store_id,staff_id"});
+      if(error){ toast("Lỗi: "+error.message,5000); return; } toast("Đã gán"); await refreshAsg(); await loadStaff(); }
+  });
+}
 
 sb.auth.onAuthStateChange(ev=>{
   if(ev==="PASSWORD_RECOVERY"){
